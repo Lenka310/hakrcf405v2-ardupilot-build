@@ -1,0 +1,36 @@
+name: Build HAKRCF405V2 ArduCopter
+on:
+  push:
+    paths:
+      - .github/workflows/build.yml
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Install system tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git gcc-arm-none-eabi binutils-arm-none-eabi python3-pip python3-venv python3-dev build-essential gawk
+      - name: Clone HAKRCF405V2 port
+        run: |
+          git clone --recurse-submodules https://github.com/Jafarabat2025/AP.git ardupilot
+          cd ardupilot
+          git checkout 221251fa69896d8f0d3ecb4d7b0bc6901bbd2074
+          git submodule update --init --recursive
+      - name: Install Python dependencies
+        run: |
+          python3 -m pip install --user empy==3.3.4 intelhex pexpect future pymavlink pyserial
+      - name: Build ArduCopter
+        run: |
+          cd ardupilot
+          python3 waf configure --board HAKRCF405V2
+          python3 waf copter
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: HAKRCF405V2-ArduCopter
+          path: |
+            ardupilot/build/HAKRCF405V2/bin/arducopter.apj
+            ardupilot/build/HAKRCF405V2/bin/arducopter_with_bl.hex
+          if-no-files-found: error
