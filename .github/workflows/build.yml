@@ -3,11 +3,15 @@ on:
   push:
     paths:
       - .github/workflows/build.yml
+      - hwdef.dat
+      - hwdef-bl.dat
   workflow_dispatch:
 jobs:
   build:
     runs-on: ubuntu-22.04
     steps:
+      - name: Check out board corrections
+        uses: actions/checkout@v4
       - name: Install system tools
         run: |
           sudo apt-get update
@@ -18,18 +22,23 @@ jobs:
           cd ardupilot
           git checkout 221251fa69896d8f0d3ecb4d7b0bc6901bbd2074
           git submodule update --init --recursive
+      - name: Apply corrected board map
+        run: |
+          cp hwdef.dat ardupilot/libraries/AP_HAL_ChibiOS/hwdef/HAKRCF405V2/hwdef.dat
+          cp hwdef-bl.dat ardupilot/libraries/AP_HAL_ChibiOS/hwdef/HAKRCF405V2/hwdef-bl.dat
       - name: Install Python dependencies
         run: |
           python3 -m pip install --user empy==3.3.4 intelhex pexpect future pymavlink pyserial
-      - name: Build ArduCopter
+      - name: Build ArduCopter and bootloader
         run: |
           cd ardupilot
+          python3 Tools/scripts/build_bootloaders.py HAKRCF405V2
           python3 waf configure --board HAKRCF405V2
           python3 waf copter
       - name: Upload firmware
         uses: actions/upload-artifact@v4
         with:
-          name: HAKRCF405V2-ArduCopter
+          name: HAKRCF405V2-ArduCopter-corrected
           path: |
             ardupilot/build/HAKRCF405V2/bin/arducopter.apj
             ardupilot/build/HAKRCF405V2/bin/arducopter_with_bl.hex
